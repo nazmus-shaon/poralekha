@@ -110,7 +110,7 @@ function eduLesson(cfg) {
   mascot.innerHTML = EDU_MASCOT_SVG;
   $('end-bear').innerHTML = EDU_MASCOT_SVG;
   const GAP = 16, EDGE = 8, MASCOT_MAX = 384;
-  const canvas = $('board');
+  const canvas = $('board'), dotsRow = $('dots'), askLine = $('ask-word').parentElement;
   const placeMascot = () => {
     const drawn = parseFloat(canvas.style.width) || canvas.clientWidth;
     card.style.setProperty('--board-scale', drawn ? Math.min(1, canvas.clientWidth / drawn) : 1);
@@ -120,12 +120,24 @@ function eduLesson(cfg) {
     let h = Math.min(1.2 * card.offsetHeight, MASCOT_MAX), w = h * EDU_MASCOT_RATIO;
     const most = 2 * room - GAP - 2 * EDGE;
     if (w > most) { w = Math.max(most, 0); h = w / EDU_MASCOT_RATIO; }
-    const above = h < SMALL_H;
-    if (above) { h = SMALL_H; w = h * EDU_MASCOT_RATIO; }
-    stage.classList.toggle('bear-above', above);
+    const corner = h < SMALL_H;
+    stage.classList.toggle('bear-above', corner);
+    stage.style.transform = '';
+    mascot.style.top = mascot.style.left = '';
+    askLine.style.maxWidth = '';
+    if (corner) {
+      const d = dotsRow.getBoundingClientRect(), a = askLine.getBoundingClientRect();
+      h = Math.min(a.top + parseFloat(getComputedStyle(askLine).fontSize) - d.top, SMALL_H);
+      w = Math.min(h * EDU_MASCOT_RATIO, d.left - EDGE - GAP);
+      h = Math.max(w, 0) / EDU_MASCOT_RATIO;
+      askLine.style.maxWidth = (winW - 2 * (EDGE + w + GAP)) + 'px';
+      const st = stage.getBoundingClientRect();
+      mascot.style.top = (dotsRow.getBoundingClientRect().top - st.top) + 'px';
+      mascot.style.left = (EDGE - st.left) + 'px';
+    }
     mascot.style.height = h + 'px'; mascot.style.width = w + 'px';
-    mascot.hidden = false;
-    const shift = above ? 0 : Math.max(0, w + GAP + EDGE - room);
+    mascot.hidden = w < 24;
+    const shift = corner ? 0 : Math.max(0, w + GAP + EDGE - room);
     stage.style.transform = shift ? `translateX(${shift}px)` : '';
   };
   new ResizeObserver(placeMascot).observe(card);
@@ -198,10 +210,13 @@ function eduLesson(cfg) {
   }
   function showFace(happy) {
     const c = eduCanvas($('face'), EDU_FACE, EDU_FACE);
-    if (happy !== null) drawFace(c, EDU_FACE / 2, EDU_FACE / 2, EDU_FACE, happy, cssColor('--face'));
+    if (happy === null) return;
+    drawFace(c, EDU_FACE / 2, EDU_FACE / 2, EDU_FACE, happy, cssColor('--face'));
+    $('face').scrollIntoView({block: 'nearest', behavior: 'smooth'});
   }
   function showPicture() {
     busy = false;
+    if (window.scrollY) window.scrollTo({top: 0, behavior: 'smooth'});
     $('dots').hidden = false; dots(); draw(0); showFace(null);
     input.classList.remove('shown');
     input.value = ''; input.disabled = false; check.disabled = false;
