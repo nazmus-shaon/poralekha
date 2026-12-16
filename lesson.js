@@ -110,14 +110,22 @@ function eduLesson(cfg) {
   mascot.innerHTML = EDU_MASCOT_SVG;
   $('end-bear').innerHTML = EDU_MASCOT_SVG;
   const GAP = 16, EDGE = 8, MASCOT_MAX = 384;
+  const canvas = $('board');
   const placeMascot = () => {
-    const cardW = card.offsetWidth, room = (document.documentElement.clientWidth - cardW) / 2;
+    const drawn = parseFloat(canvas.style.width) || canvas.clientWidth;
+    card.style.setProperty('--board-scale', drawn ? Math.min(1, canvas.clientWidth / drawn) : 1);
+    const winW = document.documentElement.clientWidth;
+    const SMALL_H = Math.min(120, 0.28 * winW);
+    const cardW = card.offsetWidth, room = (winW - cardW) / 2;
     let h = Math.min(1.2 * card.offsetHeight, MASCOT_MAX), w = h * EDU_MASCOT_RATIO;
     const most = 2 * room - GAP - 2 * EDGE;
     if (w > most) { w = Math.max(most, 0); h = w / EDU_MASCOT_RATIO; }
+    const above = h < SMALL_H;
+    if (above) { h = SMALL_H; w = h * EDU_MASCOT_RATIO; }
+    stage.classList.toggle('bear-above', above);
     mascot.style.height = h + 'px'; mascot.style.width = w + 'px';
-    mascot.hidden = w < 40;
-    const shift = mascot.hidden ? 0 : Math.max(0, w + GAP + EDGE - room);
+    mascot.hidden = false;
+    const shift = above ? 0 : Math.max(0, w + GAP + EDGE - room);
     stage.style.transform = shift ? `translateX(${shift}px)` : '';
   };
   new ResizeObserver(placeMascot).observe(card);
@@ -151,7 +159,11 @@ function eduLesson(cfg) {
   const tools = {
     ROUNDS: EDU_ROUNDS, CELL, MAX: RANGE, pick, showNumber, cssColor,
     kind: () => ONLY || KINDS[pick(0, KINDS.length - 1)],
-    board: (w, h) => eduCanvas($('board'), w, h),
+    board: (w, h) => {
+      const c = eduCanvas($('board'), w, h);
+      $('board').style.height = 'auto';
+      return c;
+    },
     object(c, kind, x, y, number, size) {
       const C = CELL;
       if (size) { EDU_OBJECTS[kind](c, x, y, size); return; }
@@ -296,6 +308,7 @@ function eduLesson(cfg) {
       const half = EDU_END_FACE / 2;
       drawFace(eduCanvas(cv, EDU_END_FACE, EDU_END_FACE), half, half, EDU_END_FACE,
                RULES.faces === 'all' || firstRight(p), cssColor('--face'));
+      cv.style.height = 'auto';
     }
     const score = $('score');
     score.hidden = !RULES.score;

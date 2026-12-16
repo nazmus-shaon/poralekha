@@ -35,9 +35,13 @@ main { max-width:48rem; margin:0 auto; padding:4rem 1.2rem 3rem;
        font-weight:700; color:var(--title); line-height:1 }
 .board { background:var(--card); border:1px solid var(--line);
          border-radius:1rem; padding:1rem }
-.stage { position:relative }
+.stage { position:relative; max-width:100% }
 .mascot { position:absolute; right:100%; bottom:0; margin-right:16px }
 .mascot[hidden] { display:none }
+.board { max-width:100% }
+#board { display:block; max-width:100% }
+.stage.bear-above { display:flex; flex-direction:column; align-items:flex-start }
+.stage.bear-above .mascot { position:static; margin:0 0 .4rem }
 .mascot svg { display:block; width:100%; height:100% }
 @keyframes bear-blink {
   0%, 50%, 54%, 94%, 98%, 100% { transform:scaleY(1) }
@@ -84,8 +88,9 @@ button svg { width:2.2rem; height:2.2rem }
 .feedback { display:flex; justify-content:center; min-height:132px }
 .shake { animation:shake .35s }
 @keyframes shake { 25% { transform:translateX(-6px) } 75% { transform:translateX(6px) } }
-.end { display:flex; flex-direction:column; align-items:center; gap:1.2rem }
-.faces { display:flex; gap:.6rem }
+.end { display:flex; flex-direction:column; align-items:center; gap:1.2rem; max-width:100% }
+.faces { display:flex; gap:.6rem; max-width:100% }
+.faces canvas { min-width:0 }
 .end-bear { height:15rem; aspect-ratio:200 / 260 }
 .end-bear svg { display:block; width:100%; height:100%; overflow:visible }
 .end-bear-wrap { position:relative }
@@ -97,13 +102,19 @@ button svg { width:2.2rem; height:2.2rem }
           transform:translateY(-50%); border-style:solid; border-color:transparent }
 .bubble::before { right:100%; border-width:11px 16px 11px 0; border-right-color:var(--line) }
 .bubble::after { right:calc(100% - 3px); border-width:9px 13px 9px 0; border-right-color:var(--card) }
+@media (max-width: 40rem) {
+  .end-bear { height:9rem }
+  .end-bear-wrap { display:flex; align-items:flex-start; gap:1.1rem }
+  .bubble { position:relative; left:auto; top:auto; margin-top:.8rem; font-size:1.4rem }
+}
 #equals { position:absolute; right:100%; margin-right:1rem; color:var(--title);
           display:flex; align-items:center }
 #equals[hidden] { display:none }
 #equals svg { width:52px; height:34px }
 input.shown { color:var(--action); border-color:var(--action); opacity:1 }
 .board { position:relative }
-.choices { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%);
+.choices { position:absolute; left:50%; top:50%;
+           transform:translate(-50%, -50%) scale(var(--board-scale, 1));
            display:flex; flex-direction:column; gap:.6rem }
 .choice { width:4.4rem; height:4.4rem; padding:0; justify-content:center;
           font-size:2.6rem; font-weight:700; line-height:1;
