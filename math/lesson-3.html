@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math - Lesson 3</title>
+<link rel="stylesheet" href="../lesson.css">
+<script src="../objects.js"></script>
+<script src="../mascot.js"></script>
+<script src="../lesson.js"></script>
+</head>
+<body>
+<main></main>
+<script>
+const SIDE = 220, MIDDLE = 150, HEIGHT = 232;
+const BIG = 96, SMALL = 60, BAND = 76;
+const HINT = {30: {cell: 36, row: 6}, 50: {cell: 27, row: 8}, 100: {cell: 22, row: 10}};
+const sign = (a, b) => Math.sign(a - b);
+eduLesson({
+  lesson: 'math-3',
+  words: {en: {title: 'Math - Lesson 3', ask: 'Compare'},
+          bn: {title: 'গণিত - পাঠ ৩', ask: 'তুলনা করো'},
+          de: {title: 'Mathe - Lektion 3', ask: 'Vergleiche'}},
+  choices: [{label: '<', value: -1}, {label: '=', value: 0}, {label: '>', value: 1}],
+  make(t) {
+    const pairs = new Map();
+    const add = (a, b) => { if (!pairs.has(a + ',' + b)) pairs.set(a + ',' + b, [a, b]); };
+    const n = t.pick(1, t.MAX); add(n, n);
+    while (pairs.size < t.ROUNDS) {
+      const a = t.pick(1, t.MAX), b = t.pick(1, t.MAX);
+      if (a === b) continue;
+      const signs = new Set([...pairs.values()].map(([x, y]) => sign(x, y)));
+      const last = pairs.size === t.ROUNDS - 1;
+      if (last && !(signs.has(-1) && signs.has(1)) && signs.has(sign(a, b))) continue;
+      add(a, b);
+    }
+    const out = [...pairs.values()].map(([a, b]) =>
+      ({count: sign(a, b), parts: [a, b], hintKind: t.kind()}));
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = t.pick(0, i); [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  },
+  draw(t, p) {
+    const {cell: HINT_CELL, row: HINT_ROW} = HINT[t.MAX];
+    const rows = p.hint ? Math.ceil(Math.max(...p.parts) / HINT_ROW) : 0;
+    const h = p.hint ? Math.max(HEIGHT, BAND + rows * HINT_CELL + 8) : HEIGHT;
+    const c = t.board(2 * SIDE + MIDDLE, h);
+    const font = '700 ' + (p.hint ? SMALL : BIG) + 'px ' + getComputedStyle(document.body).fontFamily;
+    p.parts.forEach((n, side) => {
+      const cx = side ? SIDE + MIDDLE + SIDE / 2 : SIDE / 2;
+      c.fillStyle = t.cssColor('--title'); c.font = font;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      if (!p.hint) { c.fillText(t.showNumber(n), cx, h / 2 + 4); return; }
+      c.fillText(t.showNumber(n), cx, BAND / 2 + 4);
+      const cols = Math.min(HINT_ROW, n), x0 = cx - cols * HINT_CELL / 2;
+      for (let i = 0; i < n; i++) {
+        t.object(c, p.hintKind, x0 + (i % HINT_ROW + 0.5) * HINT_CELL,
+                 BAND + (Math.floor(i / HINT_ROW) + 0.5) * HINT_CELL, 0, HINT_CELL * 0.92);
+      }
+    });
+  },
+});
+</script>
+</body>
+</html>

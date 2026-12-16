@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geometry - Lesson 1</title>
+<link rel="stylesheet" href="../lesson.css">
+<script src="../objects.js"></script>
+<script src="../mascot.js"></script>
+<script src="../lesson.js"></script>
+</head>
+<body>
+<main></main>
+<script>
+const regular = n => Array.from({length: n}, (_, i) => {
+  const a = -Math.PI / 2 + (n % 2 ? 0 : Math.PI / n) + i * 2 * Math.PI / n;
+  return [Math.cos(a), Math.sin(a)];
+});
+const star = (points, inner) => Array.from({length: 2 * points}, (_, i) => {
+  const a = -Math.PI / 2 + i * Math.PI / points, r = i % 2 ? inner : 1;
+  return [r * Math.cos(a), r * Math.sin(a)];
+});
+const SHAPES = {
+  'triangle':       regular(3),
+  'right triangle': [[-.8, .7], [.8, .7], [-.8, -.8]],
+  'square':         [[-.7, -.7], [.7, -.7], [.7, .7], [-.7, .7]],
+  'rectangle':      [[-.95, -.5], [.95, -.5], [.95, .5], [-.95, .5]],
+  'diamond':        [[0, -.95], [.65, 0], [0, .95], [-.65, 0]],
+  'trapezoid':      [[-.45, -.55], [.45, -.55], [.95, .55], [-.95, .55]],
+  'pentagon':       regular(5),
+  'house':          [[0, -.95], [.8, -.2], [.8, .85], [-.8, .85], [-.8, -.2]],
+  'hexagon':        regular(6),
+  'l-shape':        [[-.7, -.9], [-.15, -.9], [-.15, .35], [.75, .35], [.75, .9], [-.7, .9]],
+  'heptagon':       regular(7),
+  'arrow':          [[-.95, -.3], [.15, -.3], [.15, -.8], [.95, 0], [.15, .8], [.15, .3], [-.95, .3]],
+  'octagon':        regular(8),
+  '4-point star':   star(4, .4),
+  'nonagon':        regular(9),
+  'crown':          [[-.9, .7], [.9, .7], [.9, -.75], [.6, -.1], [.3, -.75], [0, -.1],
+                      [-.3, -.75], [-.6, -.1], [-.9, -.75]],
+  'decagon':        regular(10),
+  '5-point star':   star(5, .42),
+};
+const BY_SIDES = {};
+for (const [name, corners] of Object.entries(SHAPES))
+  (BY_SIDES[corners.length] ||= []).push(name);
+const SIDE_COUNTS = Object.keys(BY_SIDES).map(Number);
+const W = 360, H = 320, R = 118, BADGE = 14, OUT = 24;
+eduLesson({
+  lesson: 'geometry-1',
+  words: {en: {title: 'Geometry - Lesson 1', ask: 'How many sides?'},
+          bn: {title: 'জ্যামিতি - পাঠ ১', ask: 'কয়টা বাহু?'},
+          de: {title: 'Geometrie - Lektion 1', ask: 'Wie viele Seiten?'}},
+  make(t) {
+    const counts = [...SIDE_COUNTS];
+    for (let i = counts.length - 1; i > 0; i--) {
+      const j = t.pick(0, i); [counts[i], counts[j]] = [counts[j], counts[i]];
+    }
+    return counts.slice(0, t.ROUNDS).map(count => {
+      const names = BY_SIDES[count], kind = names[t.pick(0, names.length - 1)];
+      return {count, kind};
+    });
+  },
+  draw(t, p, lit) {
+    const c = t.board(W, H), n = p.count;
+    const pts = [...SHAPES[p.kind]];
+    const area = pts.reduce((a, [x, y], i) => {
+      const [u, v] = pts[(i + 1) % n]; return a + x * v - u * y;
+    }, 0);
+    if (area < 0) pts.reverse();
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    const mx0 = (Math.min(...xs) + Math.max(...xs)) / 2, my0 = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const corners = pts.map(([x, y]) => [W / 2 + (x - mx0) * R, H / 2 + (y - my0) * R]);
+    const end = i => corners[(i + 1) % n];
+    const mid = i => [(corners[i][0] + end(i)[0]) / 2, (corners[i][1] + end(i)[1]) / 2];
+    let first = 0;
+    for (let i = 1; i < n; i++) {
+      const [x, y] = mid(i), [fx, fy] = mid(first);
+      if (y < fy - 0.5 || (Math.abs(y - fy) <= 0.5 && x < fx)) first = i;
+    }
+    const side = k => (first + k) % n;
+    c.beginPath();
+    corners.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+    c.closePath();
+    c.globalAlpha = 0.35; c.fillStyle = t.cssColor('--done'); c.fill(); c.globalAlpha = 1;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const stroke = (k, width, color) => {
+      const a = corners[side(k)], b = end(side(k));
+      c.strokeStyle = color; c.lineWidth = width;
+      c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    };
+    for (let k = 0; k < lit; k++) stroke(k, 22, t.cssColor('--lit'));
+    for (let k = 0; k < n; k++) stroke(k, 7, t.cssColor('--title'));
+    const outside = Array.from({length: n}, (_, i) => {
+      const a = corners[i], b = end(i), [mx, my] = mid(i);
+      const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+      return [mx + dy / d * OUT, my - dx / d * OUT];
+    });
+    const place = outside.map((q, i) => outside.some((o, j) =>
+      j !== i && Math.hypot(o[0] - q[0], o[1] - q[1]) < 2 * BADGE + 2) ? mid(i) : q);
+    for (let k = 0; k < lit; k++) t.badge(c, ...place[side(k)], k + 1, BADGE);
+  },
+});
+</script>
+</body>
+</html>

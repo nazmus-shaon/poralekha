@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math - Lesson 1</title>
+<link rel="stylesheet" href="../lesson.css">
+<script src="../objects.js"></script>
+<script src="../mascot.js"></script>
+<script src="../lesson.js"></script>
+</head>
+<body>
+<main></main>
+<script>
+const PER_ROW = 10;
+eduLesson({
+  lesson: 'math-1',
+  words: {en: {title: 'Math - Lesson 1', ask: 'Count'},
+          bn: {title: 'গণিত - পাঠ ১', ask: 'গোনো'},
+          de: {title: 'Mathe - Lektion 1', ask: 'Zähle'}},
+  make(t) {
+    const counts = new Set();
+    while (counts.size < t.ROUNDS) counts.add(t.pick(1, t.MAX));
+    return [...counts].map(count => ({count, kind: t.kind()}));
+  },
+  draw(t, p, lit) {
+    const C = t.CELL, cols = Math.min(PER_ROW, p.count);
+    const c = t.board(cols * C, Math.ceil(p.count / PER_ROW) * C);
+    for (let i = 0; i < p.count; i++)
+      t.object(c, p.kind, (i % PER_ROW) * C + C / 2, Math.floor(i / PER_ROW) * C + C / 2,
+               i < lit ? i + 1 : 0);
+  },
+});
+</script>
+</body>
+</html>

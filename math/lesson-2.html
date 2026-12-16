@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math - Lesson 2</title>
+<link rel="stylesheet" href="../lesson.css">
+<script src="../objects.js"></script>
+<script src="../mascot.js"></script>
+<script src="../lesson.js"></script>
+</head>
+<body>
+<main></main>
+<script>
+const PER_ROW = 5, PLUS = 104;
+const BAND = 76, NUMBER = 60;
+eduLesson({
+  lesson: 'math-2',
+  width: '54rem',
+  equals: true,
+  countAlong: false,
+  words: {en: {title: 'Math - Lesson 2', ask: 'Add'},
+          bn: {title: 'গণিত - পাঠ ২', ask: 'যোগ করো'},
+          de: {title: 'Mathe - Lektion 2', ask: 'Addiere'}},
+  make(t) {
+    const sums = new Map(), side = t.MAX / 2;
+    while (sums.size < t.ROUNDS) {
+      const n = t.pick(1, side), m = t.pick(1, side);
+      if (!sums.has(n + m)) sums.set(n + m, [n, m]);
+    }
+    return [...sums.values()].map(([n, m]) => ({count: n + m, parts: [n, m], kind: t.kind()}));
+  },
+  draw(t, p, lit) {
+    const C = t.CELL, [n, m] = p.parts, half = PER_ROW * C;
+    const rows = Math.ceil(Math.max(n, m) / PER_ROW);
+    const c = t.board(2 * half + PLUS, BAND + rows * C);
+    const font = '700 ' + NUMBER + 'px ' + getComputedStyle(document.body).fontFamily;
+    const side = (count, left, before) => {
+      c.fillStyle = t.cssColor('--title'); c.font = font;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(t.showNumber(count), left + half / 2, BAND / 2 + 4);
+      const cols = Math.min(PER_ROW, count), x0 = left + (half - cols * C) / 2;
+      for (let i = 0; i < count; i++) {
+        t.object(c, p.kind, x0 + (i % PER_ROW) * C + C / 2,
+                 BAND + Math.floor(i / PER_ROW) * C + C / 2, before + i < lit ? i + 1 : 0);
+      }
+    };
+    side(n, 0, 0);
+    side(m, half + PLUS, n);
+    const cx = half + PLUS / 2, cy = BAND + rows * C / 2, arm = 26;
+    c.strokeStyle = t.cssColor('--title'); c.lineWidth = 12; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(cx - arm, cy); c.lineTo(cx + arm, cy);
+    c.moveTo(cx, cy - arm); c.lineTo(cx, cy + arm);
+    c.stroke();
+  },
+});
+</script>
+</body>
+</html>

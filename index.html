@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poralekha</title>
+<script src="objects.js"></script>
+<style>
+  :root { --bg:#fafafa; --card:#fff; --line:#ddd; --fg:#1d1d1f; --dim:#6e6e73;
+          --accent:#9a5b1e }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1c1c1e; --card:#2c2c2e; --line:#3a3a3c; --fg:#f2f2f7; --dim:#98989d;
+            --accent:#e0a463 }
+  }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
+  main { max-width:48rem; margin:0 auto; padding:2.5rem 1.2rem 3rem }
+  h1 { margin:0 0 1.5rem; font-size:1.6rem; color:var(--accent) }
+  section { background:var(--card); border:1px solid var(--line); border-radius:.75rem;
+            padding:1rem 1.2rem 1.2rem; margin-bottom:1rem }
+  h2 { margin:0 0 .8rem; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em;
+       color:var(--dim); font-weight:600; border-bottom:1px solid var(--line);
+       padding-bottom:.2rem }
+  .row { display:flex; flex-wrap:wrap; gap:.5rem }
+  .range { margin-bottom:.7rem }
+  .cmd { font:inherit; font-size:.92rem; padding:.5rem .9rem; cursor:pointer;
+         border:1px solid var(--line); border-radius:.5rem; background:var(--card);
+         color:var(--fg); text-decoration:none }
+  .cmd:hover { border-color:var(--fg) }
+  .lessons { display:flex; flex-direction:column; gap:.5rem }
+  .lesson { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap }
+  .scores { display:flex; flex-wrap:wrap; gap:.35rem; font-size:.85rem }
+  .score { padding:.15rem .5rem; border:1px solid var(--line); border-radius:999px;
+           font-variant-numeric:tabular-nums }
+  .none { color:var(--dim); font-style:italic }
+  .where { margin:-1rem 0 1.2rem; font-size:.9rem; color:var(--dim) }
+</style>
+</head>
+<body>
+<main>
+<h1>Poralekha</h1>
+<p class="where" id="where" hidden>Scores are kept in this browser, on this device only.</p>
+<section>
+  <h2>Settings</h2>
+  <div class="row" id="settings"></div>
+</section>
+<section>
+  <h2>Math</h2>
+  <div class="row range" id="math-range"></div>
+  <div class="lessons" id="math"></div>
+</section>
+<section>
+  <h2>Geometry</h2>
+  <div class="lessons" id="geometry"></div>
+</section>
+</main>
+<script>
+const LESSONS = {math: [[1, 'Counting'], [2, 'Addition'], [3, 'Comparison']],
+                 geometry: [[1, 'Sides of polygons']]};
+const LANGUAGES = [['en', 'English'], ['bn', 'বাংলা'], ['de', 'Deutsch']];
+const LEVELS = [['high', 'High support'], ['medium', 'Medium support'], ['low', 'Low support']];
+const PALETTES = [['pink', 'Pink'], ['olive', 'Olive']];
+const RANGES = [['30', 'Up to 30'], ['50', 'Up to 50'], ['100', 'Up to 100']];
+const PICKS = {lang: ['educationLanguage', LANGUAGES, 'lang', 'en'],
+               level: ['educationLevel', LEVELS, 'level', 'high'],
+               palette: ['educationPalette', PALETTES, 'palette', 'olive'],
+               max: ['educationMax', RANGES, 'max', '30', 'math']};
+const OBJECT_KEY = 'educationObject';
+function remembered(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function remember(key, value) {
+  try { localStorage.setItem(key, value); } catch (e) {   }
+}
+const esc = s => String(s).replace(/[&<>"']/g,
+  c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+const objects = () => typeof EDU_OBJECTS === 'undefined' ? [] : Object.keys(EDU_OBJECTS);
+function pick(id) {
+  const [key, choices, , fallback] = PICKS[id];
+  const got = remembered(key);
+  return choices.some(([value]) => value === got) ? got : fallback;
+}
+function objectPick() {
+  const got = remembered(OBJECT_KEY) || '';
+  return objects().includes(got) ? got : '';
+}
+function lessonHref(subject, number) {
+  const q = new URLSearchParams();
+  const kind = objectPick();
+  if (kind) q.set('object', kind);
+  for (const id in PICKS) {
+    const only = PICKS[id][4];
+    if (!only || only === subject) q.set(PICKS[id][2], pick(id));
+  }
+  return subject + '/lesson-' + number + '.html?' + q.toString();
+}
+const option = (value, text, chosen) => '<option value="' + esc(value) + '"'
+  + (value === chosen ? ' selected' : '') + '>' + esc(text) + '</option>';
+function select(id, label) {
+  return '<select class="cmd" data-pick="' + id + '" aria-label="' + label + '">'
+    + PICKS[id][1].map(([value, text]) => option(value, text, pick(id))).join('')
+    + '</select>';
+}
+function objectSelect() {
+  const chosen = objectPick();
+  return '<select class="cmd" data-pick="object" aria-label="Object to count">'
+    + option('', 'All objects', chosen)
+    + objects().map(k => option(k, k.charAt(0).toUpperCase() + k.slice(1), chosen)).join('')
+    + '</select>';
+}
+const LEVEL_NAMES = {high: 'High', medium: 'Medium', low: 'Low'};
+let today = null;
+function scores(rows) {
+  if (today === null) return '';
+  if (!rows || !rows.length) return '<span class="none">none today</span>';
+  return rows.map(s => '<span class="score" title="' + esc(s.at + ', '
+    + (LEVEL_NAMES[s.level] || s.level) + ' support'
+    + (s.range ? ', up to ' + s.range : '')) + '">'
+    + esc(s.score + '/' + s.of) + '</span>').join('');
+}
+function drawLessons(subject) {
+  document.getElementById(subject).innerHTML = LESSONS[subject].map(([n, what]) =>
+    '<div class="lesson"><a class="cmd" data-subject="' + subject + '" data-lesson="' + n
+    + '" href="' + esc(lessonHref(subject, n)) + '" target="_blank" rel="noopener">Lesson '
+    + n + ': ' + esc(what) + ' ↗</a><span class="scores">'
+    + scores((today || {})[subject + '-' + n]) + '</span></div>').join('');
+}
+function drawAll() {
+  for (const subject in LESSONS) drawLessons(subject);
+}
+async function loadScores() {
+  let inBrowser = false;
+  try {
+    const r = await fetch('../api/education/today', {cache: 'no-store'});
+    if ([404, 405, 501].includes(r.status)) {
+      today = browserToday();
+      inBrowser = true;
+    } else {
+      if (!r.ok) throw new Error(String(r.status));
+      today = (await r.json()).today || {};
+    }
+  } catch (e) {
+    today = null;
+  }
+  document.getElementById('where').hidden = !inBrowser;
+  drawAll();
+}
+function browserToday() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const day = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  let rows;
+  try { rows = JSON.parse(remembered('educationScores') || '[]'); } catch (e) { rows = []; }
+  const out = {};
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!row || typeof row.at !== 'string' || !row.at.startsWith(day)) continue;
+    (out[row.lesson] = out[row.lesson] || []).push(
+      {at: row.at.slice(11, 16), level: row.level, range: row.range, score: row.score, of: row.of});
+  }
+  return out;
+}
+document.getElementById('settings').innerHTML = objectSelect() + select('lang', 'Language')
+  + select('level', 'Support level') + select('palette', 'Color palette');
+document.getElementById('math-range').innerHTML = select('max', 'Number range');
+drawAll();
+loadScores();
+setInterval(() => { if (!document.hidden) loadScores(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadScores(); });
+document.addEventListener('change', event => {
+  const sel = event.target.closest('[data-pick]');
+  if (!sel) return;
+  const id = sel.dataset.pick;
+  remember(id === 'object' ? OBJECT_KEY : PICKS[id][0], sel.value);
+  for (const door of document.querySelectorAll('[data-lesson]'))
+    door.href = lessonHref(door.dataset.subject, door.dataset.lesson);
+});
+</script>
+</body>
+</html>
